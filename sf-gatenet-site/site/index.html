@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SF-GateNet — Spatial-Frequency Fusion for Facial Deepfake Detection</title>
+<meta name="description" content="SF-GateNet: a 4.60M-parameter tri-modal (RGB + DCT + FFT) network for facial deepfake detection, by Girish GH and Alwin Poulose, IISER Thiruvananthapuram. Presented at IndoML.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem("theme");if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="theme-color" content="#164f35">
+<meta name="author" content="Girish GH, Alwin Poulose">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SF-GateNet — Spatial-Frequency Fusion for Facial Deepfake Detection">
+<meta property="og:description" content="4.60M-parameter tri-modal (RGB + DCT + FFT) network with a frequency-conditioned channel gate. 88.03% 3-class accuracy, 94.63% binary AUROC.">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400&display=swap">
+<link rel="preload" as="style" href="assets/css/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"SF-GateNet: A Spatial-Frequency Fusion Network for Facial Deepfake Detection","author":[{"@type":"Person","name":"Girish GH","url":"https://girishgh7.github.io/personal-Website/"},{"@type":"Person","name":"Alwin Poulose"}],"publisher":{"@type":"Organization","name":"IISER Thiruvananthapuram"},"about":"Deepfake detection"}</script>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="progress" id="progress"></div>
+<div class="topnav">
+  <div class="wrap">
+    <a class="brand" href="#top" style="text-decoration:none">SF-GateNet</a>
+    <nav aria-label="Section navigation">
+      <a href="#highlights">Summary</a><a href="#abstract">Abstract</a><a href="#data">Data</a><a href="#architecture">Architecture</a>
+      <a href="#training">Training</a><a href="#results">Results</a><a href="#transfer">Transfer</a>
+      <a href="#ablations">Ablations</a><a href="#interpretability">Interpretability</a>
+      <a href="#limitations">Limitations</a><a href="#authors">Authors</a><a href="#cite">Cite</a><a href="#references">References</a>
+    </nav>
+    <div class="nav-ext">
+      <a href="https://girishgh7.github.io/personal-Website/" target="_blank" rel="noopener">Site ↗</a>
+      <a href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">Lab ↗</a>
+    </div>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg></button>
+  </div>
+</div>
+
+<main id="main">
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-logos">
+        <img src="assets/img/logo-indoml.webp" width="500" height="147" alt="IndoML — Indian Symposium on Machine Learning logo">
+        <img class="logo-iiser" src="assets/img/logo-iiser.webp" width="500" height="281" alt="IISER Thiruvananthapuram logo">
+      </div>
+
+      <div class="tags"><span class="venue-tag">Poster — IndoML, Indian Symposium on Machine Learning</span><span class="tag-soft">Manuscript under peer review</span><span class="tag-soft">Deepfake forensics</span></div>
+      <h1 class="title">SF-GateNet: A Spatial-Frequency Fusion Network for Facial Deepfake Detection</h1>
+      <p class="subtitle">RGB, DCT, and FFT views fused through a frequency-conditioned channel gate.</p>
+
+      <p class="byline">
+        <a class="authors" href="https://girishgh7.github.io/personal-Website/" target="_blank" rel="noopener">Girish GH</a> &middot; <a class="authors" href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">Alwin Poulose</a><br>
+        School of Data Science &middot; Deep Intelligence Lab, Indian Institute of Science Education and Research Thiruvananthapuram (IISER&nbsp;TVM), Kerala, India<br>
+        <a href="mailto:girishgh22@iisertvm.ac.in">girishgh22@iisertvm.ac.in</a>
+      </p>
+
+      <div class="cta">
+        <a class="btn btn-primary" href="https://girishgh7.github.io/personal-Website/" target="_blank" rel="noopener">Author website ↗</a>
+        <a class="btn" href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">Deep Intelligence Lab ↗</a>
+        <a class="btn" href="#cite">Cite this work</a>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><span class="num">4.60M</span><span class="lbl">trainable parameters (4,600,674)</span></div>
+        <div class="stat"><span class="num">88.03%</span><span class="lbl">3-class test accuracy</span></div>
+        <div class="stat"><span class="num">97.07%</span><span class="lbl">binary AP, held-out test</span></div>
+        <div class="stat"><span class="num">94.63%</span><span class="lbl">binary AUROC, held-out test</span></div>
+        <div class="stat"><span class="num">3 seeds</span><span class="lbl">42, 43, 44 &middot; mean ± SD</span></div>
+        <div class="stat"><span class="num">425,790</span><span class="lbl">image cohort &middot; 63,868 held out for test</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+  <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ol><li><a href="#highlights">Summary</a></li><li><a href="#abstract">Abstract</a></li><li><a href="#data">Dataset &amp; pre-processing</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#training">Training &amp; protocol</a></li><li><a href="#results">Results</a></li><li><a href="#transfer">Generalization</a></li><li><a href="#ablations">Ablations</a></li><li><a href="#interpretability">Interpretability</a></li><li><a href="#limitations">Limitations</a></li><li><a href="#authors">Authors &amp; lab</a></li><li><a href="#cite">Cite &amp; declarations</a></li><li><a href="#references">References</a></li></ol><p class="toc-title">Links</p><div class="toc-links"><a href="https://girishgh7.github.io/personal-Website/" target="_blank" rel="noopener">Author website ↗</a><a href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">DIL Lab ↗</a></div></aside>
+  <div class="content">
+
+  <!-- ===================== HIGHLIGHTS ===================== -->
+  <section class="band band-tight" id="highlights">
+    <div class="wrap">
+      <h2>Key contributions</h2>
+      <div class="cards">
+        <article class="card"><span class="ix">01</span><h3>Three synchronized views</h3><p>RGB, log-DCT and centered log-FFT views of every face, recomputed after augmentation so all three stay spatially aligned.</p></article>
+        <article class="card"><span class="ix">02</span><h3>Frequency-conditioned gate</h3><p>A 320-d sigmoid gate built from DCT and FFT embeddings modulates the RGB embedding before fusion — it attenuates, never amplifies.</p></article>
+        <article class="card"><span class="ix">03</span><h3>Compact by design</h3><p>4,600,674 parameters, with comparable average ROC-AUC to published detectors 5–20× larger on the generalization benchmarks.</p></article>
+        <article class="card"><span class="ix">04</span><h3>Careful evaluation</h3><p>MD5 and perceptual-hash de-duplication, validation-only tuning, one test evaluation per model, three seeds, and limitations stated openly.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ABSTRACT ===================== -->
+  <section class="band" id="abstract">
+    <div class="wrap">
+      <h2>Abstract</h2>
+      <p class="lede">
+        Modern GAN- and diffusion-generated facial images can preserve plausible geometry, texture, and
+        illumination, making detection dependent on subtle spatial and spectral cues. We present SF-GateNet,
+        a 4.60M-parameter (4,600,674) network that processes synchronized RGB, discrete cosine transform (DCT),
+        and fast Fourier transform (FFT) views with modality-specific residual squeeze-and-excitation (RSE)
+        encoders. A learned descriptor formed from the DCT and FFT embeddings produces a 320-dimensional
+        sigmoid gate applied to the RGB embedding before multimodal fusion.
+      </p>
+      <p>
+        The model classifies still face images into real, GAN-generated, and diffusion-generated categories,
+        with binary real-versus-fake detection as the primary forensic operating point. Training, validation,
+        and test partitions are mutually exclusive by file path and MD5 hash, with perceptual near-duplicates
+        removed within class before partitioning; the partitions are not identity-, source-, or generator-disjoint.
+        Each trained model was evaluated once on the test partition. On the 63,868-image held-out test
+        partition from the 425,790-image cohort, SF-GateNet achieves <strong>88.03&nbsp;±&nbsp;0.42%</strong>
+        three-class accuracy, <strong>87.89&nbsp;±&nbsp;0.38%</strong> macro-F1, <strong>94.63&nbsp;±&nbsp;0.29%</strong>
+        binary AUROC, and <strong>97.07&nbsp;±&nbsp;0.21%</strong> binary AP (mean&nbsp;±&nbsp;sample standard
+        deviation across seeds&nbsp;42,&nbsp;43, and&nbsp;44).
+      </p>
+      <div class="pill-row">
+        <span class="pill">Tri-modal RGB + DCT + FFT</span>
+        <span class="pill">Frequency-conditioned channel gate</span>
+        <span class="pill">Real / GAN / Diffusion, 3-class + binary heads</span>
+        <span class="pill">3 seeds (42, 43, 44)</span>
+        <span class="pill">Kaggle, dual NVIDIA T4</span>
+      </div>
+      <p class="small">
+        This page mirrors the numbers and figures on the printed IndoML poster, and adds supporting detail,
+        design-choice ablations, and supplementary analysis from the accompanying manuscript and lab notebooks
+        — all sourced and captioned below as they're introduced.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== DATA ===================== -->
+  <section class="band band-mist" id="data">
+    <div class="wrap">
+      <h2>Dataset &amp; pre-processing</h2>
+
+      <div class="cols-2">
+        <div>
+          <h3>Building the cohort</h3>
+          <p>
+            The experimental cohort was curated from six publicly available face datasets spanning authentic
+            photography, multiple GAN architectures, and two diffusion sources, then harmonized into three
+            mutually exclusive categories: real, GAN-generated, and diffusion-generated.
+          </p>
+          <p>
+            The initial collection held <strong>480,761</strong> candidate files. MD5 hashing removed
+            <strong>32,404</strong> byte-identical duplicates (→ 448,357 images); a second pass using 64-bit
+            perceptual hashing removed a further <strong>22,567</strong> near-duplicates (Hamming distance
+            ≤ 10 bits), leaving the <strong>425,790-image</strong> cohort used throughout. No additional
+            sampling was applied after deduplication.
+          </p>
+        </div>
+        <div>
+          <h3>Mutually exclusive splits</h3>
+          <p>
+            Within each class, files were shuffled with seed 42; validation and test each received
+            <code>round(0.15·n_c)</code> images, with the remainder assigned to training. The same fixed split
+            was reused across all three training seeds, and disjointness was checked by file path and MD5
+            hash — perceptual near-duplicates were removed <em>within</em> class before partitioning, so the
+            splits are not identity-, source-, or generator-disjoint.
+          </p>
+        </div>
+      </div>
+
+      <details class="more"><summary>Table: per-source class counts</summary>
+<div class="table-scroll">
+        <table class="data">
+          <caption>Per-source class counts after deduplication, 425,790-image cohort.</caption>
+          <thead><tr><th>Source</th><th class="num">Real</th><th class="num">GAN</th><th class="num">Diffusion</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr><td>ManjilKarki — Deepfake &amp; Real Images <a class="cite" href="#ref-50">[50]</a></td><td class="num">106,399</td><td class="num">53,202</td><td class="num">0</td><td class="num">159,601</td></tr>
+            <tr><td>140K Real and Fake Faces <a class="cite" href="#ref-52">[52]</a></td><td class="num">106,397</td><td class="num">29,354</td><td class="num">0</td><td class="num">135,751</td></tr>
+            <tr><td>DeepDetect-2025 <a class="cite" href="#ref-49">[49]</a></td><td class="num">0</td><td class="num">46,509</td><td class="num">0</td><td class="num">46,509</td></tr>
+            <tr><td>StyleGAN / StyleGAN2 faces <a class="cite" href="#ref-48">[48]</a></td><td class="num">0</td><td class="num">76,008</td><td class="num">0</td><td class="num">76,008</td></tr>
+            <tr><td>SD v1.4 faces <a class="cite" href="#ref-53">[53]</a></td><td class="num">0</td><td class="num">0</td><td class="num">3,960</td><td class="num">3,960</td></tr>
+            <tr><td>SD face dataset <a class="cite" href="#ref-51">[51]</a></td><td class="num">0</td><td class="num">0</td><td class="num">3,961</td><td class="num">3,961</td></tr>
+            <tr class="total"><td>Total</td><td class="num">212,796</td><td class="num">205,073</td><td class="num">7,921</td><td class="num">425,790</td></tr>
+          </tbody>
+        </table>
+      </div>
+</details>
+
+      <details class="more"><summary>Table: train / validation / test partition counts</summary>
+<div class="table-scroll">
+        <table class="data">
+          <caption>Partition class counts, 425,790-image cohort.</caption>
+          <thead><tr><th>Split</th><th class="num">Real</th><th class="num">GAN</th><th class="num">Diffusion</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Train</td><td class="num">148,958</td><td class="num">143,551</td><td class="num">5,545</td><td class="num">298,054</td></tr>
+            <tr><td>Validation</td><td class="num">31,919</td><td class="num">30,761</td><td class="num">1,188</td><td class="num">63,868</td></tr>
+            <tr><td>Test</td><td class="num">31,919</td><td class="num">30,761</td><td class="num">1,188</td><td class="num">63,868</td></tr>
+            <tr class="total"><td>Total</td><td class="num">212,796</td><td class="num">205,073</td><td class="num">7,921</td><td class="num">425,790</td></tr>
+          </tbody>
+        </table>
+      </div>
+</details>
+
+      <figure class="fig">
+        <img src="assets/img/fig1-dataset-samples.webp" width="1085" height="409" loading="lazy" decoding="async" alt="Grid of sample faces: rows for real, GAN-generated, diffusion-generated, and photoshopped control images.">
+        <figcaption><b>Fig. 1.</b> Rows: real, GAN, diffusion, and photoshopped (control) faces. The unlabeled, manually retouched control set is held out for predictive-uncertainty analysis rather than used in training.</figcaption>
+      </figure>
+
+      <h3>Three synchronized views</h3>
+      <p>
+        Every retained image is resized to 224×224 and expanded into three aligned representations. The
+        <strong>RGB</strong> view is normalized with ImageNet mean/std. Both frequency views start from the same
+        luminance conversion, <code>Y = 0.299R + 0.587G + 0.114B</code>: the <strong>DCT</strong> view applies a
+        full-image, orthonormal type-II discrete cosine transform, and the <strong>FFT</strong> view applies a
+        2D FFT with the zero-frequency component shifted to center. Both frequency maps then take
+        <code>log(1+|·|)</code> and are independently min–max normalized to [0, 1] per image. When augmentation
+        is applied during training, DCT and FFT are recomputed from the augmented RGB image so all three views
+        stay spatially synchronized.
+      </p>
+
+      <figure class="fig tall">
+        <img src="assets/img/fig2-rgb-dct-fft.webp" width="1400" height="1173" loading="lazy" decoding="async" alt="Side-by-side RGB image, log-DCT coefficient map, and centered log-FFT magnitude spectrum for a real, a GAN-generated, and a diffusion-generated face.">
+        <figcaption><b>Fig. 2.</b> RGB image, log-DCT coefficient map, and centered log-FFT magnitude spectrum for the same face. The DCT view captures localized coefficient-energy structure; the FFT view reveals global periodic patterns and high-frequency roll-off. These are preprocessing inputs, not learned gate activations.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===================== ARCHITECTURE ===================== -->
+  <section class="band" id="architecture">
+    <div class="wrap">
+      <h2>SF-GateNet architecture</h2>
+      <p class="lede">
+        Three modality-specific residual squeeze-and-excitation (RSE) encoders process RGB, DCT, and FFT
+        independently. The DCT and FFT embeddings jointly form a frequency-conditioned sigmoid gate that
+        modulates the RGB embedding before all three are fused for classification.
+      </p>
+
+      <figure class="fig tall">
+        <img src="assets/img/fig3-architecture.webp" width="1100" height="1385" loading="lazy" decoding="async" alt="SF-GateNet architecture diagram: RGB block and frequency block (FFT and DCT) each with four RSE encoders, feeding a frequency gate applied to the RGB embedding, then a fusion MLP and two classification heads.">
+        <figcaption><b>Fig. 3.</b> RGB, DCT, and FFT views are each encoded by four RSE blocks. The DCT+FFT descriptor is projected, layer-normalized, and passed through a sigmoid to form the gate, applied element-wise to the RGB embedding before fusion into a shared 320-d representation with two classification heads.</figcaption>
+      </figure>
+
+      <div class="eqn">
+        g = σ( LN( W<sub>g</sub>&nbsp;[z<sub>dct</sub> ∥ z<sub>fft</sub>] + b<sub>g</sub> ) ) ∈ ℝ<sup>320</sup>  &nbsp;&nbsp;(frequency-conditioned gate)<br>
+        h = g ⊙ z<sub>rgb</sub> ∈ ℝ<sup>320</sup>  &nbsp;&nbsp;(gated RGB embedding)<br>
+        u = Φ( [h ; z<sub>dct</sub> ; z<sub>fft</sub>] ) ∈ ℝ<sup>320</sup>  &nbsp;&nbsp;(960 → 512 → 320 fusion MLP, LayerNorm + SiLU + dropout)
+      </div>
+
+      <p>
+        The sigmoid bounds the gate to (0, 1): frequency evidence can <em>attenuate</em> RGB channels that are
+        inconsistent with the DCT/FFT representations, but it cannot amplify them. This is a task-specific
+        feature-modulation strategy related to squeeze-and-excitation <a class="cite" href="#ref-33">[33]</a> and CBAM-style <a class="cite" href="#ref-34">[34]</a> channel attention, not a
+        proposed new attention primitive — see the <a href="#ablations">gate-direction ablation</a> below.
+      </p>
+
+      <div class="fig-grid">
+        <figure class="fig">
+          <img src="assets/img/fig3b-rse-block.webp" width="700" height="1274" loading="lazy" decoding="async" alt="RSE encoder block diagram: two depthwise-separable 3x3 convolutions with batch norm and SiLU, an SE attention block, a residual shortcut, SiLU, and dropout.">
+          <figcaption><b>Fig. 3a.</b> Each RSE block: two 3×3 depthwise-separable convolutions with batch norm and SiLU, an SE channel-attention block, and a residual shortcut.</figcaption>
+        </figure>
+        <div>
+          <h3>Encoder design</h3>
+          <p class="small">
+            Each encoder has a convolutional stem (3×3, stride 2, BN, SiLU → 112×112) followed by four RSE
+            stages at a 0.85 width multiplier: Stage 1 → 56×56 @ 54ch, Stage 2 → 28×28 @ 108ch, Stage 3 →
+            14×14 @ 217ch, Stage 4 → 4×4 @ 435ch (326ch on the first Stage-4 block). Global average pooling and
+            a linear layer then produce the 320-d embedding for that modality.
+          </p>
+          <p class="small">
+            The RGB stem takes 3 input channels; each frequency stem takes 1 — the only structural asymmetry
+            between branches, accounting for a 486-parameter difference between the RGB and frequency encoders.
+          </p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data">
+          <caption>Trainable parameter count, from the instantiated PyTorch model.</caption>
+          <thead><tr><th>Component</th><th class="num">Parameters</th></tr></thead>
+          <tbody>
+            <tr><td>RGB encoder</td><td class="num">1,245,582</td></tr>
+            <tr><td>DCT encoder</td><td class="num">1,245,096</td></tr>
+            <tr><td>FFT encoder</td><td class="num">1,245,096</td></tr>
+            <tr><td>Frequency gate</td><td class="num">205,760</td></tr>
+            <tr><td>Fusion MLP</td><td class="num">657,856</td></tr>
+            <tr><td>Three-class head</td><td class="num">963</td></tr>
+            <tr><td>Binary head</td><td class="num">321</td></tr>
+            <tr class="total"><td>Total</td><td class="num">4,600,674</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Design choices behind the final architecture</h3>
+      <p>
+        Three single-seed screening sweeps, run before the 3-seed final protocol, narrowed the design space.
+        Deeper encoders and the frequency-conditioned gate both outperformed their lighter-weight or
+        differently-wired alternatives, motivating the architecture built above.
+      </p>
+      <div class="fig-grid">
+        <figure class="fig">
+          <img src="assets/img/fig3d-encoder-depth-ablation.webp" width="1100" height="645" loading="lazy" decoding="async" alt="Bar chart: accuracy, macro-F1, AUROC, and AP each decrease as RSE encoder depth is reduced from 4 to 3 to 2 blocks per branch.">
+          <figcaption><b>Fig. 3b.</b> Encoder-depth sweep: 4 RSE blocks per branch (used in the final model) outperforms shallower 3- and 2-block variants on every tracked metric.</figcaption>
+        </figure>
+        <figure class="fig">
+          <img src="assets/img/fig3c-embedding-dim-ablation.webp" width="1100" height="645" loading="lazy" decoding="async" alt="Bar chart: accuracy, macro-F1, AUROC, and AP for shared embedding dimensions 256, 96, and 192.">
+          <figcaption><b>Fig. 3c.</b> Embedding-dimension sweep across 256-, 96-, and 192-d shared representations, part of the same screening pass that preceded the final 320-d design.</figcaption>
+        </figure>
+      </div>
+      <figure class="fig">
+        <img src="assets/img/fig3e-gating-variant-ablation.webp" width="1200" height="703" loading="lazy" decoding="async" alt="Bar chart comparing accuracy, macro-F1, AUROC, and AP for five gating variants: SE ratio 2, gate double-count, cross-attention, direct frequency passthrough, and guided-RGB-only, all scoring below the chosen design.">
+        <figcaption><b>Fig. 3d.</b> Alternative feature-interaction mechanisms screened against the chosen frequency-conditioned gate — a wider SE ratio, double-counting the gate signal, cross-attention, a direct (ungated) frequency passthrough, and a guided-RGB-only variant all screened lower.</figcaption>
+      </figure>
+      <p class="small">
+        These are early, single-seed screening runs used to narrow the design space before the final 3-seed
+        protocol — included here for transparency on how the architecture in Fig. 3 was arrived at, not as
+        additional headline results.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== TRAINING ===================== -->
+  <section class="band band-mist" id="training">
+    <div class="wrap">
+      <h2>Training objective &amp; protocol</h2>
+
+      <h3>Loss function</h3>
+      <p>
+        The total objective combines a primary classification loss, a representation-regularization term, and
+        an auxiliary discriminability term:
+      </p>
+      <div class="eqn">
+        𝓛 = 𝓛<sub>cls</sub> + 𝓛<sub>reg</sub> + 𝓛<sub>aux</sub><br>
+        𝓛<sub>cls</sub> = 𝓛<sub>CE</sub> + λ<sub>t</sub>·𝓛<sub>targeted</sub> &nbsp;(2× reweighting on the dominant confusion pair, typically real↔GAN)<br>
+        𝓛<sub>reg</sub> = λ<sub>E</sub>·SmoothL1(E<sub>i</sub>, t<sub>i</sub>) &nbsp;(E<sub>i</sub> = −log Σ exp(s<sub>i,k</sub>); t<sub>real</sub> = −2.8, t<sub>fake</sub> = −3.2)<br>
+        𝓛<sub>aux</sub> = λ<sub>b</sub>·𝓛<sub>BCE</sub> + λ<sub>f</sub>·𝓛<sub>fake</sub> + λ<sub>m</sub>·𝓛<sub>hinge</sub> &nbsp;(cosine margin m<sub>f</sub>=0.35 between GAN/diffusion pairs; logit margin γ=0.35)
+      </div>
+      <p class="small">
+        All five loss weights and the two energy targets <a class="cite" href="#ref-36">[36]</a> were selected by grid search on the fixed validation
+        partition only, using validation macro-F1; the test partition played no role in the search.
+      </p>
+
+      <details class="more"><summary>Table: loss-weight grid search (validation only)</summary>
+<div class="table-scroll">
+        <table class="data">
+          <caption>Loss-weight grid search (validation data only).</caption>
+          <thead><tr><th>Weight</th><th>Search range</th><th>Step</th><th>Selected</th></tr></thead>
+          <tbody>
+            <tr><td>λ<sub>b</sub> — BCE</td><td class="num">0.1 – 1.0</td><td class="num">0.1</td><td class="num">0.3</td></tr>
+            <tr><td>λ<sub>f</sub> — fake margin</td><td class="num">0.1 – 0.5</td><td class="num">0.1</td><td class="num">0.2</td></tr>
+            <tr><td>λ<sub>E</sub> — energy</td><td class="num">0.01 – 0.1</td><td class="num">0.01</td><td class="num">0.05</td></tr>
+            <tr><td>λ<sub>t</sub> — targeted</td><td class="num">0.1 – 1.0</td><td class="num">0.1</td><td class="num">0.5</td></tr>
+            <tr><td>λ<sub>m</sub> — hinge</td><td class="num">0.1 – 0.5</td><td class="num">0.1</td><td class="num">0.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+</details>
+
+      <h3>Protocol &amp; hardware</h3>
+      <details class="more"><summary>Table: full training configuration</summary>
+<div class="table-scroll">
+        <table class="data">
+          <caption>Training configuration.</caption>
+          <tbody>
+            <tr><td>Hardware</td><td>Kaggle Notebooks, dual NVIDIA T4 — PyTorch Lightning 2.1, CUDA 12.1</td></tr>
+            <tr><td>Optimizer</td><td>AdamW <a class="cite" href="#ref-35">[35]</a>, lr 1×10⁻⁴, weight decay 1×10⁻⁴</td></tr>
+            <tr><td>Scheduler</td><td>CosineAnnealingLR <a class="cite" href="#ref-32">[32]</a> (T<sub>max</sub>=49, η<sub>min</sub>=1×10⁻⁶) with 1-epoch linear warmup</td></tr>
+            <tr><td>Batch size</td><td>16 train / 32 eval, gradient clipping 1.0</td></tr>
+            <tr><td>Precision</td><td>16-bit mixed precision, 50 epochs</td></tr>
+            <tr><td>Seeds</td><td>42, 43, 44 — independent full runs, mean ± sample SD reported</td></tr>
+            <tr><td>Calibration</td><td>Per-seed temperature scaling <a class="cite" href="#ref-31">[31]</a> on the binary head only (mean τ = 1.42); the 3-class head is left uncalibrated</td></tr>
+            <tr><td>Augmentation</td><td>H-flip (p=0.5), rotation ±10°, color jitter (±0.2 / ±0.2 / ±0.1), random erasing <a class="cite" href="#ref-37">[37]</a> (p=0.2, scale 0.02–0.2)</td></tr>
+          </tbody>
+        </table>
+      </div>
+</details>
+
+      <h3>Threat model</h3>
+      <p class="small">
+        SF-GateNet is positioned as a <strong>forensic screening</strong> tool, not a security-hardened detector.
+        The adversary is assumed to know a spatial-frequency detector is deployed but has no access to its
+        weights, internal representations, or gate parameters, and may apply standard post-processing
+        (recompression, resizing, mild noise) but not gradient-based or adaptive attacks. Evaluation here covers
+        three-class classification under the fixed-split protocol only — it does not include adversarial
+        training or adaptive attacks targeting the gate, and results should not be read as evidence of
+        robustness to such attacks.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section class="band" id="results">
+    <div class="wrap">
+      <h2>Results &amp; observations</h2>
+
+      <p>
+        Headline numbers are computed on the 63,868-image held-out test partition, averaged over three
+        independent seeds (42, 43, 44) and reported as mean ± sample standard deviation.
+      </p>
+
+      <div class="table-scroll">
+        <table class="data">
+          <caption>Headline results, as presented on the IndoML poster.</caption>
+          <thead><tr><th>Metric</th><th class="num">Validation</th><th class="num">Test</th></tr></thead>
+          <tbody>
+            <tr><td>Accuracy</td><td class="num">88.37 ± 0.41%</td><td class="num">88.03 ± 0.42%</td></tr>
+            <tr><td>Macro-F1</td><td class="num">88.20 ± 0.39%</td><td class="num">87.89 ± 0.38%</td></tr>
+            <tr><td>Binary AUROC</td><td class="num">94.11 ± 0.31%</td><td class="num">94.63 ± 0.29%</td></tr>
+            <tr><td>Binary AP</td><td class="num">96.82 ± 0.22%</td><td class="num">97.07 ± 0.21%</td></tr>
+            <tr><td>ECE <a class="cite" href="#ref-31">[31]</a></td><td class="num">0.0917 ± 0.0062</td><td class="num">0.0874 ± 0.0058</td></tr>
+            <tr><td>Brier score <a class="cite" href="#ref-28">[28]</a></td><td class="num">0.1922 ± 0.0089</td><td class="num">0.1845 ± 0.0083</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">
+        A peer-reviewed manuscript extending this analysis is in preparation; figures here follow the printed
+        poster, which was presented at IndoML.
+      </p>
+
+      <h3>Class-wise performance</h3>
+      <p>
+        Per-class F1 is highest for diffusion-generated images; the dominant error pair is real ↔ GAN, visible
+        both in the per-class scores and in the confusion matrix below.
+      </p>
+      <div class="cols-2">
+        <div class="table-scroll">
+          <table class="data">
+            <caption>Per-class F1, held-out test (63,868 images), 3-seed average.</caption>
+            <thead><tr><th>Class</th><th class="num">F1</th><th class="num">Support</th></tr></thead>
+            <tbody>
+              <tr><td>Real</td><td class="num">87.3%</td><td class="num">31,919</td></tr>
+              <tr><td>GAN</td><td class="num">88.2%</td><td class="num">30,761</td></tr>
+              <tr><td>Diffusion</td><td class="num">98.8%</td><td class="num">1,188</td></tr>
+              <tr class="total"><td>Macro avg.</td><td class="num">87.89%</td><td class="num">63,868</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure class="fig">
+          <img src="assets/img/fig4-confusion-matrix.webp" width="1000" height="865" loading="lazy" decoding="async" alt="Held-out test confusion matrix: real predicted real 83.53%, real predicted GAN 14.92%, real predicted diffusion 1.54%; GAN predicted real 3.48%, GAN predicted GAN 96.24%, GAN predicted diffusion 0.29%; diffusion predicted real 1.36%, diffusion predicted GAN 2.18%, diffusion predicted diffusion 96.46%.">
+          <figcaption><b>Fig. 4.</b> Held-out test confusion matrix, confirming high diffusion recall and residual real/GAN overlap.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TRANSFER ===================== -->
+  <section class="band band-mist" id="transfer">
+    <div class="wrap">
+      <h2>Cross-domain generalization &amp; benchmarks</h2>
+      <p>
+        The still-image datasets below use the <strong>original checkpoint with no dataset-specific
+        fine-tuning</strong>. Video datasets use heterogeneous protocols — frame-level logits are averaged with
+        no temporal modeling — so they are diagnostic, not directly comparable to one another or to published
+        video-level numbers. CIFAKE images (32×32) were upsampled to the model's 224×224 input.
+      </p>
+
+      <div class="table-scroll">
+        <table class="data">
+          <caption>Transfer results on external datasets, as presented on the IndoML poster.</caption>
+          <thead><tr><th>Dataset</th><th class="num">Accuracy</th><th class="num">AUROC</th><th class="num">AP</th></tr></thead>
+          <tbody>
+            <tr><td>CIFAKE <a class="cite" href="#ref-47">[47]</a></td><td class="num">96.79%</td><td class="num">98.93%</td><td class="num">98.93%</td></tr>
+            <tr><td>DALL·E <a class="cite" href="#ref-45">[45]</a></td><td class="num">99.62%</td><td class="num">99.80%</td><td class="num">99.83%</td></tr>
+            <tr><td>ProGAN <a class="cite" href="#ref-39">[39]</a></td><td class="num">98.67%</td><td class="num">98.79%</td><td class="num">99.79%</td></tr>
+            <tr><td>StyleGAN2 <a class="cite" href="#ref-42">[42]</a></td><td class="num">94.53%</td><td class="num">98.79%</td><td class="num">98.89%</td></tr>
+            <tr><td>StyleGAN3 <a class="cite" href="#ref-44">[44]</a></td><td class="num">98.13%</td><td class="num">99.83%</td><td class="num">99.85%</td></tr>
+            <tr><td>Stable Diffusion 1.4 <a class="cite" href="#ref-46">[46]</a></td><td class="num">98.53%</td><td class="num">99.95%</td><td class="num">99.95%</td></tr>
+            <tr><td>Stable Diffusion 1.5 <a class="cite" href="#ref-46">[46]</a></td><td class="num">98.53%</td><td class="num">99.95%</td><td class="num">99.95%</td></tr>
+            <tr><td>Stable Diffusion 2.1 <a class="cite" href="#ref-46">[46]</a></td><td class="num">98.40%</td><td class="num">99.92%</td><td class="num">99.92%</td></tr>
+            <tr><td>Stable Diffusion XL</td><td class="num">98.53%</td><td class="num">99.95%</td><td class="num">99.95%</td></tr>
+            <tr><td>DFDC (frame eval.) <a class="cite" href="#ref-41">[41]</a></td><td class="num">91.38%</td><td class="num">88.72%</td><td class="num">96.23%</td></tr>
+            <tr><td>Celeb-DF v2 (val. fine-tuned) <a class="cite" href="#ref-43">[43]</a></td><td class="num">97.10%</td><td class="num">89.25%</td><td class="num">99.60%</td></tr>
+            <tr><td>FF++ (frame transfer) <a class="cite" href="#ref-40">[40]</a></td><td class="num">83.90%</td><td class="num">82.31%</td><td class="num">82.00%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">
+        Still-image rows use zero-shot transfer with no dataset-specific fine-tuning; no temporal modeling is
+        used anywhere. Celeb-DF v2 is validation-frame fine-tuned (12 frames); FF++ uses 8 uniform frames per
+        video.
+      </p>
+
+      <h3>Efficiency versus published detectors</h3>
+      <p>
+        Plotting average ROC-AUC across the generalization benchmarks above against parameter count puts
+        SF-GateNet near the top-left of the field: comparable or better AUC than detectors 5–20× its size.
+        The other points are each from their own publishing paper's reported setup, not a controlled
+        re-run under this work's protocol, so treat this as a size-vs-performance map rather than a
+        head-to-head benchmark.
+      </p>
+      <figure class="fig">
+        <img src="assets/img/fig8-efficiency-comparison.webp" width="1077" height="571" loading="lazy" decoding="async" alt="Scatter plot of model size in millions of parameters (log scale) versus average ROC-AUC percent, comparing SF-GateNet against CIFAKE CNN, Xception, EfficientNet-B4, F3-Net, RECCE, UCF, SBI, and UIA-ViT.">
+        <figcaption><b>Fig. 5.</b> Model size vs. average ROC-AUC. SF-GateNet (4.60M parameters) sits close to much larger published detectors (20–90M parameters) on this axis. Bubble area is proportional to parameter count. Detectors shown: CIFAKE CNN <a class="cite" href="#ref-47">[47]</a>, Xception <a class="cite" href="#ref-30">[30]</a>, F3-Net <a class="cite" href="#ref-2">[2]</a>, RECCE <a class="cite" href="#ref-9">[9]</a>, UCF <a class="cite" href="#ref-12">[12]</a>, SBI <a class="cite" href="#ref-10">[10]</a>, UIA-ViT <a class="cite" href="#ref-11">[11]</a>.</figcaption>
+      </figure>
+
+      <h3>FaceForensics++ in context</h3>
+      <p class="small">
+        SF-GateNet was not retrained on this dataset or with its training protocols — this table is context
+        from the literature, not a matched comparison.
+      </p>
+      <details class="more"><summary>Table: published FaceForensics++ results</summary>
+<div class="table-scroll">
+        <table class="data">
+          <caption>Published FaceForensics++ results (c23 / c40 where applicable), as presented on the poster.</caption>
+          <thead><tr><th>Method</th><th>FF++ setting</th><th class="num">Accuracy</th><th class="num">AUROC</th></tr></thead>
+          <tbody>
+            <tr><td>MesoNet <a class="cite" href="#ref-1">[1]</a></td><td>c23 / c40</td><td class="num">83.10% / 70.47%</td><td class="num">– / –</td></tr>
+            <tr><td>Xception <a class="cite" href="#ref-30">[30]</a></td><td>c23 / c40</td><td class="num">95.73% / 86.86%</td><td class="num">96.30% / 89.30%</td></tr>
+            <tr><td>F3-Net <a class="cite" href="#ref-2">[2]</a></td><td>c23 / c40</td><td class="num">97.52% / 90.43%</td><td class="num">98.10% / 93.30%</td></tr>
+            <tr><td>SPSL <a class="cite" href="#ref-7">[7]</a></td><td>c23 / c40</td><td class="num">91.50% / 81.57%</td><td class="num">95.32% / 82.82%</td></tr>
+            <tr><td>RECCE <a class="cite" href="#ref-9">[9]</a></td><td>c23 / c40</td><td class="num">97.06% / 91.03%</td><td class="num">99.32% / 95.02%</td></tr>
+            <tr><td>UIA-ViT <a class="cite" href="#ref-11">[11]</a></td><td>HQ, video-level</td><td class="num">–</td><td class="num">99.33%</td></tr>
+            <tr><td>SBI (EfficientNet-B4) <a class="cite" href="#ref-10">[10]</a></td><td>Raw, cross-manipulation</td><td class="num">–</td><td class="num">99.64%</td></tr>
+            <tr class="total"><td>SF-GateNet (this work)</td><td>Frame transfer</td><td class="num">83.90%</td><td class="num">82.31%</td></tr>
+          </tbody>
+        </table>
+      </div>
+</details>
+    </div>
+  </section>
+
+  <!-- ===================== ABLATIONS ===================== -->
+  <section class="band" id="ablations">
+    <div class="wrap">
+      <h2>Ablation study</h2>
+      <p class="lede">
+        All three ablations below are <strong>single-seed</strong> comparisons on the same 425,790-image cohort
+        and its 63,868-image test partition — useful for ranking design choices, but not directly comparable to
+        the 3-seed headline numbers above.
+      </p>
+
+      <h3>Modality ablation</h3>
+      <p>
+        Adding FFT to RGB improved binary AP from 0.9414 to 0.9612; the full RGB+DCT+FFT model reached the
+        highest AP (0.9639) — a 2.25-point gain over RGB alone in this single-seed run. RGB+DCT alone slightly
+        <em>underperformed</em> RGB-only on AP in this split, which is why both frequency views are retained
+        rather than either alone.
+      </p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>Variant</th><th class="num">Accuracy</th><th class="num">F1</th><th class="num">Balanced acc.</th><th class="num">Binary AP</th></tr></thead>
+          <tbody>
+            <tr><td>RGB</td><td class="num">0.8132</td><td class="num">0.8139</td><td class="num">0.8235</td><td class="num">0.9414</td></tr>
+            <tr><td>RGB + DCT</td><td class="num">0.8184</td><td class="num">0.8214</td><td class="num">0.8070</td><td class="num">0.9382</td></tr>
+            <tr><td>RGB + FFT</td><td class="num">0.8507</td><td class="num">0.8585</td><td class="num">0.8658</td><td class="num">0.9612</td></tr>
+            <tr class="total"><td>RGB + DCT + FFT</td><td class="num">0.8693</td><td class="num">0.8633</td><td class="num">0.8741</td><td class="num">0.9639</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="fig">
+        <img src="assets/img/fig5b-modality-ablation.webp" width="1600" height="931" loading="lazy" decoding="async" alt="Bar chart of accuracy, macro-F1, binary accuracy at 0.5, AUROC, and AP for RGB, RGB+DCT, RGB+FFT, and RGB+DCT+FFT variants.">
+        <figcaption><b>Fig. 6a.</b> Modality ablation across all five tracked metrics. (From the manuscript's supplementary analysis — not shown on the printed poster.)</figcaption>
+      </figure>
+
+      <h3>Gate-direction screening</h3>
+      <p>
+        Four ways of letting RGB and frequency features interact were compared. Binary AP barely moves across
+        variants (0.922–0.923, a 0.0014 spread) — the real differences show up in <strong>calibration</strong>:
+        frequency→RGB gating (the design used in the final model) gives the lowest ECE (0.057) and Brier score
+        (0.236) of the four.
+      </p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>Variant</th><th class="num">Accuracy</th><th class="num">F1</th><th class="num">AP</th><th class="num">ECE</th><th class="num">Brier</th></tr></thead>
+          <tbody>
+            <tr><td>RGB → frequency</td><td class="num">0.837</td><td class="num">0.865</td><td class="num">0.923</td><td class="num">0.073</td><td class="num">0.246</td></tr>
+            <tr><td>Concatenation only</td><td class="num">0.833</td><td class="num">0.854</td><td class="num">0.922</td><td class="num">0.060</td><td class="num">0.244</td></tr>
+            <tr class="total"><td>Frequency → RGB (used)</td><td class="num">0.838</td><td class="num">0.862</td><td class="num">0.922</td><td class="num">0.057</td><td class="num">0.236</td></tr>
+            <tr><td>Bidirectional</td><td class="num">0.829</td><td class="num">0.854</td><td class="num">0.922</td><td class="num">0.076</td><td class="num">0.251</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="fig">
+        <img src="assets/img/fig5c-gate-direction.webp" width="1600" height="938" loading="lazy" decoding="async" alt="Bar chart comparing AUROC, AP, ECE, and Brier score across RGB-to-frequency, concatenation-only, frequency-to-RGB, and bidirectional gating variants.">
+        <figcaption><b>Fig. 6b.</b> Gate-direction screening: ranking metrics are near-identical; calibration favors frequency→RGB. (From the manuscript — not shown on the printed poster.)</figcaption>
+      </figure>
+
+      <h3>Loss-function ablation</h3>
+      <p>
+        Removing the fake-margin or energy terms from the full objective both reduce binary AP relative to the
+        full loss, with the CE+BCE-only baseline lowest at 0.9124.
+      </p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>Variant</th><th class="num">Accuracy</th><th class="num">F1</th><th class="num">AP</th><th class="num">ECE</th></tr></thead>
+          <tbody>
+            <tr><td>CE + BCE only</td><td class="num">0.8246</td><td class="num">0.8478</td><td class="num">0.9124</td><td class="num">0.0516</td></tr>
+            <tr><td>No fake-margin term</td><td class="num">0.8341</td><td class="num">0.8572</td><td class="num">0.9182</td><td class="num">0.0657</td></tr>
+            <tr><td>No energy term</td><td class="num">0.8406</td><td class="num">0.8640</td><td class="num">0.9196</td><td class="num">0.0485</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="fig">
+        <img src="assets/img/fig5d-loss-ablation-full.webp" width="1200" height="703" loading="lazy" decoding="async" alt="Bar chart of accuracy, macro-F1, AUROC, and AP for CE+BCE only, no fake margin, no energy term, and the full objective, with the full objective scoring highest on every metric.">
+        <figcaption><b>Fig. 6c.</b> A related screening sweep adding the full training objective as a fourth bar: each removed term costs accuracy, macro-F1, and AP relative to using all five loss components together. This sweep's own chart title records it as a 256-d configuration, one data point short of the 320-d setup the manuscript specifies for the three rows above — included for the full-objective reference point, not as an exact match to the table.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===================== INTERPRETABILITY ===================== -->
+  <section class="band band-mist" id="interpretability">
+    <div class="wrap">
+      <h2>Interpretability &amp; takeaways</h2>
+
+      <figure class="fig">
+        <img src="assets/img/fig6-gate-routing.webp" width="1400" height="442" loading="lazy" decoding="async" alt="Three panels: (A) bar chart of mean modality weight by class for RGB, DCT, and FFT; (B) heatmap of real-vs-fake task gate selectivity across 48 class-selective channels; (C) heatmap of fake-type task gate selectivity across 48 class-selective channels.">
+        <figcaption><b>Fig. 7.</b> (A) Modality routing weights (± 95% CI) and (B–C) task-gate selectivity, showing much stronger separation for diffusion than for real-vs-GAN. Diffusion images route almost entirely through the RGB pathway (weight 0.96), while real and GAN images lean more on DCT/FFT — consistent with diffusion images being spatially distinctive but real/GAN remaining a harder, more frequency-dependent distinction.</figcaption>
+      </figure>
+
+      <figure class="fig tall">
+        <img src="assets/img/fig7-tsne-umap.webp" width="1200" height="1024" loading="lazy" decoding="async" alt="t-SNE and UMAP 2D projections of RGB-only embeddings versus fused SF-GateNet embeddings, colored by real, GAN-generated, and diffusion-generated.">
+        <figcaption><b>Fig. 8.</b> t-SNE (top) and UMAP (bottom) projections before (RGB-only) and after frequency fusion. Fusion tightens all three clusters, leaving most remaining overlap at the real–GAN boundary — the same pair that dominates the confusion matrix above.</figcaption>
+      </figure>
+
+      <ul>
+        <li><strong>Spectral fusion gain:</strong> conditioning RGB features on both DCT and FFT views gives a consistent improvement over RGB alone within a compact 4.60M-parameter budget (see <a href="#ablations">modality ablation</a>).</li>
+        <li><strong>Latent space structure:</strong> diffusion faces form a compact, well-separated cluster in the fused embedding space (98.8% F1); residual errors concentrate along the real–GAN boundary.</li>
+        <li><strong>Cross-generator transfer:</strong> the model generalizes zero-shot to unseen still-image generators (&gt;98% AP in most cases), while compressed video benchmarks (FF++) expose the limits of frame-only inference without temporal modeling.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== LIMITATIONS ===================== -->
+  <section class="band" id="limitations">
+    <div class="wrap">
+      <h2>Limitations &amp; future directions</h2>
+      <p>
+        These are drawn from the manuscript's discussion and are not on the printed poster — included here for
+        anyone deciding whether and how to build on this work.
+      </p>
+      <ul>
+        <li>The 63,868-image test split is held out by file path and MD5 hash, not by identity, source, or
+          generator. A preliminary, single-seed check that instead holds out one entire <em>source</em> per
+          class at a time (figure below) finds an uneven pattern: held-out GAN sources are the most robust
+          (accuracy and AP both hold up, or even edge above the baseline), held-out diffusion sources lose
+          roughly 13–16 points of accuracy and macro-F1 while binary AP barely moves, and held-out real
+          sources show the sharpest drop of all in binary AP (down roughly 29 points) alongside a 20-point
+          macro-F1 drop — the model has not yet been validated for fully unseen identities or source
+          distributions.</li>
+        <li>External still-image and video evaluations use heterogeneous protocols (different frame sampling,
+          compression, and aggregation) and are reported as separate, non-comparable transfer diagnostics.</li>
+        <li>The architecture processes images or video frames independently with no temporal modeling —
+          video-level deepfake detection would need an explicit temporal extension.</li>
+        <li>Gate-direction differences so far show up only in calibration (ECE/Brier), not discrimination (AP);
+          the internal channel-level behavior of the gate has not been examined through attribution or
+          intervention.</li>
+        <li>No adaptive or gradient-based adversarial evaluation has been performed — the threat model explicitly
+          excludes this, so robustness claims are limited to the standard post-processing operations described
+          above.</li>
+      </ul>
+
+      <figure class="fig">
+        <img src="assets/img/fig9-source-heldout.webp" width="1200" height="703" loading="lazy" decoding="async" alt="Bar chart of accuracy, macro-F1, AUROC, and AP when one entire data source is held out per class at a time: held-out real, held-out GAN, and held-out diffusion, each lower than the random-split baseline, most sharply for held-out diffusion.">
+        <figcaption><b>Fig. 9.</b> Preliminary, single-seed source-held-out check (one source held out per class, compared against the final seed-42 baseline). Held-out GAN sources are the most robust; held-out diffusion sources lose accuracy and macro-F1 but keep binary AP; held-out real sources show the steepest binary AP and macro-F1 drops of the three.</figcaption>
+      </figure>
+
+      <p class="small">
+        Planned next steps: identity-, source-, and generator-disjoint splits; a unified cross-dataset evaluation
+        protocol; channel-level gate attribution; robustness testing under common post-processing/compression;
+        and temporal extension for video-level detection.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== AUTHORS ===================== -->
+  <section class="band band-mist" id="authors">
+    <div class="wrap">
+      <h2>Authors &amp; lab</h2>
+      <div class="cards">
+        <article class="card person"><h3>Girish GH</h3><p class="role">Integrated BS-MS, Data Science &middot; Research student, Deep Intelligence Lab, IISER Thiruvananthapuram</p><p>Lead author — conceptualization, methodology, data collection, analysis and writing.</p>
+          <div class="links"><a href="https://girishgh7.github.io/personal-Website/" target="_blank" rel="noopener">Personal website ↗</a><a href="mailto:girishgh22@iisertvm.ac.in">Email</a></div></article>
+        <article class="card person"><h3>Alwin Poulose</h3><p class="role">Supervisor &middot; Deep Intelligence Lab, School of Data Science, IISER Thiruvananthapuram</p><p>Conceptualization, validation, supervision and review &amp; editing.</p>
+          <div class="links"><a href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">Lab website ↗</a></div></article>
+        <article class="card lead-card"><div><h3>Deep Intelligence Lab (DIL)</h3><p>Research group at IISER Thiruvananthapuram where this work was carried out. Visit the lab site for people, projects and publications.</p></div>
+          <a class="btn" href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">Visit DIL Lab ↗</a></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CITE / DECLARATIONS ===================== -->
+  <section class="band" id="cite">
+    <div class="wrap">
+      <h2>Citation &amp; declarations</h2>
+
+      <h3>Cite this work</h3>
+      <pre class="bibtex" id="bibtex-block">@misc{gh2026sfgatenet,
+  title  = {Spatial-Frequency Fusion for Facial Deepfake Image Detection},
+  author = {Girish GH and Alwin Poulose},
+  year   = {2026},
+  note   = {Poster presented at IndoML (Indian Symposium on Machine Learning); manuscript submitted for peer review},
+  institution = {School of Data Science, IISER Thiruvananthapuram}
+}</pre>
+      <button class="copy-btn" id="copy-bibtex" type="button">Copy BibTeX</button>
+
+      <h3>Declarations</h3>
+      <p class="small">
+        <strong>Funding:</strong> this research received no external funding. &nbsp;
+        <strong>Competing interests:</strong> the authors declare none. &nbsp;
+        <strong>Consent to publish:</strong> given by all authors.
+      </p>
+      <p class="small">
+        <strong>Data availability:</strong> all source datasets are publicly available. Licenses: MIT
+        (StyleGAN/StyleGAN2 Deepfake Face Images; Deepfake and Real Images), CC&nbsp;BY-NC&nbsp;4.0 (140K Real
+        and Fake Faces — non-commercial use only; this study is non-commercial research), Apache&nbsp;2.0
+        (DeepDetect-2025), and CC&nbsp;BY&nbsp;4.0 (SD v1.4 faces; SD face dataset).
+      </p>
+      <p class="small">
+        <strong>Author contributions:</strong> Girish GH — conceptualization, formal analysis, methodology, data
+        collection, investigation, writing (original draft). Alwin Poulose — conceptualization, validation,
+        writing (review &amp; editing), supervision.
+      </p>
+      <p class="small">
+        <strong>Acknowledgments:</strong> the authors thank IISER Thiruvananthapuram for facilities and
+        institutional support, and the IndoML organizing committee for the opportunity to present this work.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== REFERENCES ===================== -->
+  <section class="band" id="references">
+    <div class="wrap">
+      <h2>References</h2>
+      <p class="small">Works cited on this page and the manuscript, including those not shown on the printed poster; the first group is related work and the baselines used for comparison. Titles link to the DOI or dataset page. <a href="assets/references.bib" download>Download as BibTeX</a>.</p>
+<h3>Deepfake and synthetic-image detection (related work and baselines)</h3>
+<ol class="refs">
+<li id="ref-1"><span class="rn">[1]</span><span>Afchar et al. <a href="https://doi.org/10.1109/WIFS.2018.8630761" target="_blank" rel="noopener">MesoNet: A Compact Facial Video Forgery Detection Network</a>. <span class="rv">WIFS 2018.</span></span></li>
+<li id="ref-2"><span class="rn">[2]</span><span>Qian et al. <a href="https://doi.org/10.1007/978-3-030-58610-2_6" target="_blank" rel="noopener">Thinking in Frequency: Face Forgery Detection by Mining Frequency-Aware Clues</a>. <span class="rv">ECCV 2020.</span></span></li>
+<li id="ref-3"><span class="rn">[3]</span><span>Frank et al. <a href="https://doi.org/10.48550/arXiv.2003.08685" target="_blank" rel="noopener">Leveraging Frequency Analysis for Deep Fake Image Recognition</a>. <span class="rv">ICML 2020.</span></span></li>
+<li id="ref-4"><span class="rn">[4]</span><span>Durall et al. <a href="https://doi.org/10.1109/CVPR42600.2020.00791" target="_blank" rel="noopener">Watch Your Up-Convolution: CNN Based Generative Deep Neural Networks Are Failing to Reproduce Spectral Distributions</a>. <span class="rv">CVPR 2020.</span></span></li>
+<li id="ref-5"><span class="rn">[5]</span><span>Wang et al. <a href="https://doi.org/10.1109/CVPR42600.2020.00872" target="_blank" rel="noopener">CNN-Generated Images Are Surprisingly Easy to Spot… for Now</a>. <span class="rv">CVPR 2020.</span></span></li>
+<li id="ref-6"><span class="rn">[6]</span><span>Luo et al. <a href="https://doi.org/10.1109/CVPR46437.2021.01605" target="_blank" rel="noopener">Generalizing Face Forgery Detection with High-Frequency Features</a>. <span class="rv">CVPR 2021.</span></span></li>
+<li id="ref-7"><span class="rn">[7]</span><span>Liu et al. <a href="https://doi.org/10.1109/CVPR46437.2021.00083" target="_blank" rel="noopener">Spatial-Phase Shallow Learning: Rethinking Face Forgery Detection in Frequency Domain</a>. <span class="rv">CVPR 2021.</span></span></li>
+<li id="ref-8"><span class="rn">[8]</span><span>Chen et al. <a href="https://doi.org/10.1609/aaai.v35i2.16193" target="_blank" rel="noopener">Local Relation Learning for Face Forgery Detection</a>. <span class="rv">AAAI 2021.</span></span></li>
+<li id="ref-9"><span class="rn">[9]</span><span>Cao et al. <a href="https://doi.org/10.1109/CVPR52688.2022.00408" target="_blank" rel="noopener">End-to-End Reconstruction-Classification Learning for Face Forgery Detection</a>. <span class="rv">CVPR 2022.</span></span></li>
+<li id="ref-10"><span class="rn">[10]</span><span>Shiohara &amp; Yamasaki. <a href="https://doi.org/10.1109/CVPR52688.2022.01816" target="_blank" rel="noopener">Detecting Deepfakes with Self-Blended Images</a>. <span class="rv">CVPR 2022.</span></span></li>
+<li id="ref-11"><span class="rn">[11]</span><span>Zhuang et al. <a href="https://doi.org/10.1007/978-3-031-20065-6_23" target="_blank" rel="noopener">UIA-ViT: Unsupervised Inconsistency-Aware Method Based on Vision Transformer for Face Forgery Detection</a>. <span class="rv">ECCV 2022.</span></span></li>
+<li id="ref-12"><span class="rn">[12]</span><span>Yan et al. <a href="https://doi.org/10.1109/ICCV51070.2023.02048" target="_blank" rel="noopener">UCF: Uncovering Common Features for Generalizable Deepfake Detection</a>. <span class="rv">ICCV 2023.</span></span></li>
+<li id="ref-13"><span class="rn">[13]</span><span>Wang et al. <a href="https://doi.org/10.1109/CVPR52729.2023.00402" target="_blank" rel="noopener">AltFreezing for More General Video Face Forgery Detection</a>. <span class="rv">CVPR 2023.</span></span></li>
+<li id="ref-14"><span class="rn">[14]</span><span>Wang et al. <a href="https://doi.org/10.1109/CVPR52729.2023.00703" target="_blank" rel="noopener">Dynamic Graph Learning with Content-Guided Spatial-Frequency Relation Reasoning for Deepfake Detection</a>. <span class="rv">CVPR 2023.</span></span></li>
+<li id="ref-15"><span class="rn">[15]</span><span>Wang et al. <a href="https://doi.org/10.1109/ICCV51070.2023.02051" target="_blank" rel="noopener">DIRE for Diffusion-Generated Image Detection</a>. <span class="rv">ICCV 2023.</span></span></li>
+<li id="ref-16"><span class="rn">[16]</span><span>Ojha et al. <a href="https://doi.org/10.1109/CVPR52729.2023.02345" target="_blank" rel="noopener">Towards Universal Fake Image Detectors That Generalize Across Generative Models</a>. <span class="rv">CVPR 2023.</span></span></li>
+<li id="ref-17"><span class="rn">[17]</span><span>Corvi et al. <a href="https://doi.org/10.1109/ICASSP49357.2023.10095167" target="_blank" rel="noopener">On the Detection of Synthetic Images Generated by Diffusion Models</a>. <span class="rv">ICASSP 2023.</span></span></li>
+<li id="ref-18"><span class="rn">[18]</span><span>Gragnaniello et al. <a href="https://doi.org/10.1109/EUVIP58404.2023.10323061" target="_blank" rel="noopener">GAN Images Are Indeed Easily Detectable</a>. <span class="rv">EUVIP 2023.</span></span></li>
+<li id="ref-19"><span class="rn">[19]</span><span>Tan et al. <a href="https://doi.org/10.1609/aaai.v38i5.28310" target="_blank" rel="noopener">Frequency-Aware Deepfake Detection: Improving Generalizability through Frequency Space Domain Learning</a>. <span class="rv">AAAI 2024.</span></span></li>
+<li id="ref-20"><span class="rn">[20]</span><span>Tan et al. <a href="https://doi.org/10.1109/CVPR52733.2024.02657" target="_blank" rel="noopener">Rethinking the Up-Sampling Operations in CNN-Based Generative Network for Generalizable Deepfake Detection</a>. <span class="rv">CVPR 2024.</span></span></li>
+<li id="ref-21"><span class="rn">[21]</span><span>Liu et al. <a href="https://doi.org/10.1109/CVPR52733.2024.01024" target="_blank" rel="noopener">Forgery-Aware Adaptive Transformer for Generalizable Synthetic Image Detection</a>. <span class="rv">CVPR 2024.</span></span></li>
+<li id="ref-22"><span class="rn">[22]</span><span>Chen et al. DRCT: Diffusion Reconstruction Contrastive Training towards Universal Detection of Diffusion Generated Images. <span class="rv">ICML 2024.</span></span></li>
+<li id="ref-23"><span class="rn">[23]</span><span>Li et al. <a href="https://doi.org/10.52202/079017-1429" target="_blank" rel="noopener">FreqBlender: Enhancing DeepFake Detection by Blending Frequency Knowledge</a>. <span class="rv">NeurIPS 2024.</span></span></li>
+<li id="ref-24"><span class="rn">[24]</span><span>Wang et al. <a href="https://doi.org/10.1007/s11263-024-02116-5" target="_blank" rel="noopener">WATCHER: Wavelet-Guided Texture-Content Hierarchical Relation Learning for Deepfake Detection</a>. <span class="rv">Int. J. Comput. Vis. 2024.</span></span></li>
+<li id="ref-25"><span class="rn">[25]</span><span>Xu et al. <a href="https://doi.org/10.1109/TCE.2024.3435032" target="_blank" rel="noopener">RLGC: Reconstruction Learning Fusing Gradient and Content Features for Efficient Deepfake Detection</a>. <span class="rv">IEEE Trans. Consum. Electron. 2024.</span></span></li>
+<li id="ref-26"><span class="rn">[26]</span><span>Yan et al. <a href="https://doi.org/10.48550/arXiv.2406.19435" target="_blank" rel="noopener">A Sanity Check for AI-Generated Image Detection</a>. <span class="rv">ICLR 2025.</span></span></li>
+<li id="ref-27"><span class="rn">[27]</span><span>Zheng et al. <a href="https://doi.org/10.1016/j.neucom.2025.129683" target="_blank" rel="noopener">A Spatio-Frequency Cross Fusion Model for Deepfake Detection and Segmentation</a>. <span class="rv">Neurocomputing 2025.</span></span></li>
+</ol>
+<h3>Network components, losses, calibration and training</h3>
+<ol class="refs">
+<li id="ref-28"><span class="rn">[28]</span><span>Brier. <a href="https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2" target="_blank" rel="noopener">Verification of Forecasts Expressed in Terms of Probability</a>. <span class="rv">Mon. Weather Rev. 1950.</span></span></li>
+<li id="ref-29"><span class="rn">[29]</span><span>He et al. <a href="https://doi.org/10.1109/CVPR.2016.90" target="_blank" rel="noopener">Deep Residual Learning for Image Recognition</a>. <span class="rv">CVPR 2016.</span></span></li>
+<li id="ref-30"><span class="rn">[30]</span><span>Chollet. <a href="https://doi.org/10.1109/CVPR.2017.195" target="_blank" rel="noopener">Xception: Deep Learning with Depthwise Separable Convolutions</a>. <span class="rv">CVPR 2017.</span></span></li>
+<li id="ref-31"><span class="rn">[31]</span><span>Guo et al. <a href="https://doi.org/10.48550/arXiv.1706.04599" target="_blank" rel="noopener">On Calibration of Modern Neural Networks</a>. <span class="rv">ICML 2017.</span></span></li>
+<li id="ref-32"><span class="rn">[32]</span><span>Loshchilov &amp; Hutter. <a href="https://doi.org/10.48550/arXiv.1608.03983" target="_blank" rel="noopener">Stochastic Gradient Descent with Warm Restarts</a>. <span class="rv">ICLR 2017.</span></span></li>
+<li id="ref-33"><span class="rn">[33]</span><span>Hu et al. <a href="https://doi.org/10.1109/CVPR.2018.00745" target="_blank" rel="noopener">Squeeze-and-Excitation Networks</a>. <span class="rv">CVPR 2018.</span></span></li>
+<li id="ref-34"><span class="rn">[34]</span><span>Woo et al. <a href="https://doi.org/10.1007/978-3-030-01234-2_1" target="_blank" rel="noopener">CBAM: Convolutional Block Attention Module</a>. <span class="rv">ECCV 2018.</span></span></li>
+<li id="ref-35"><span class="rn">[35]</span><span>Loshchilov &amp; Hutter. <a href="https://doi.org/10.48550/arXiv.1711.05101" target="_blank" rel="noopener">Decoupled Weight Decay Regularization</a>. <span class="rv">ICLR 2019.</span></span></li>
+<li id="ref-36"><span class="rn">[36]</span><span>Liu et al. <a href="https://doi.org/10.48550/arXiv.2010.03759" target="_blank" rel="noopener">Energy-Based Out-of-Distribution Detection</a>. <span class="rv">NeurIPS 2020.</span></span></li>
+<li id="ref-37"><span class="rn">[37]</span><span>Zhong et al. <a href="https://doi.org/10.1609/aaai.v34i07.7000" target="_blank" rel="noopener">Random Erasing Data Augmentation</a>. <span class="rv">AAAI 2020.</span></span></li>
+<li id="ref-38"><span class="rn">[38]</span><span>Nagrani et al. <a href="https://doi.org/10.48550/arXiv.2107.00135" target="_blank" rel="noopener">Attention Bottlenecks for Multimodal Fusion</a>. <span class="rv">NeurIPS 2021.</span></span></li>
+</ol>
+<h3>Datasets and generators</h3>
+<ol class="refs">
+<li id="ref-39"><span class="rn">[39]</span><span>Karras et al. <a href="https://doi.org/10.48550/arXiv.1710.10196" target="_blank" rel="noopener">Progressive Growing of GANs for Improved Quality, Stability, and Variation</a>. <span class="rv">ICLR 2018.</span></span></li>
+<li id="ref-40"><span class="rn">[40]</span><span>Rössler et al. <a href="https://doi.org/10.1109/ICCV.2019.00009" target="_blank" rel="noopener">FaceForensics++: Learning to Detect Manipulated Facial Images</a>. <span class="rv">ICCV 2019.</span></span></li>
+<li id="ref-41"><span class="rn">[41]</span><span>Dolhansky et al. <a href="https://doi.org/10.48550/arXiv.2006.07397" target="_blank" rel="noopener">The Deepfake Detection Challenge (DFDC) Dataset</a>. <span class="rv">arXiv arXiv:2006.07397 2020.</span></span></li>
+<li id="ref-42"><span class="rn">[42]</span><span>Karras et al. <a href="https://doi.org/10.1109/CVPR42600.2020.00813" target="_blank" rel="noopener">Analyzing and Improving the Image Quality of StyleGAN</a>. <span class="rv">CVPR 2020.</span></span></li>
+<li id="ref-43"><span class="rn">[43]</span><span>Li et al. <a href="https://doi.org/10.1109/CVPR42600.2020.00327" target="_blank" rel="noopener">Celeb-DF: A Large-Scale Challenging Dataset for DeepFake Forensics</a>. <span class="rv">CVPR 2020.</span></span></li>
+<li id="ref-44"><span class="rn">[44]</span><span>Karras et al. <a href="https://doi.org/10.48550/arXiv.2106.12423" target="_blank" rel="noopener">Alias-Free Generative Adversarial Networks</a>. <span class="rv">NeurIPS 2021.</span></span></li>
+<li id="ref-45"><span class="rn">[45]</span><span>Ramesh et al. <a href="https://doi.org/10.48550/arXiv.2204.06125" target="_blank" rel="noopener">Hierarchical Text-Conditional Image Generation with CLIP Latents</a>. <span class="rv">arXiv arXiv:2204.06125 2022.</span></span></li>
+<li id="ref-46"><span class="rn">[46]</span><span>Rombach et al. <a href="https://doi.org/10.1109/CVPR52688.2022.01042" target="_blank" rel="noopener">High-Resolution Image Synthesis with Latent Diffusion Models</a>. <span class="rv">CVPR 2022.</span></span></li>
+<li id="ref-47"><span class="rn">[47]</span><span>Bird &amp; Lotfi. <a href="https://doi.org/10.1109/ACCESS.2024.3356122" target="_blank" rel="noopener">CIFAKE: Image Classification and Explainable Identification of AI-Generated Synthetic Images</a>. <span class="rv">IEEE Access 2024.</span></span></li>
+<li id="ref-48"><span class="rn">[48]</span><span>Bhargava. <a href="https://www.kaggle.com/datasets/kshitizbhargava/deepfake-face-images" target="_blank" rel="noopener">StyleGAN/StyleGAN2 Deepfake Face Images</a>. <span class="rv">Kaggle dataset, 2025.</span></span></li>
+<li id="ref-49"><span class="rn">[49]</span><span>Datta. <a href="https://www.kaggle.com/datasets/ayushmandatta1/deepdetect-2025" target="_blank" rel="noopener">DeepDetect-2025</a>. <span class="rv">Kaggle dataset, 2025.</span></span></li>
+<li id="ref-50"><span class="rn">[50]</span><span>Karki. <a href="https://www.kaggle.com/datasets/manjilkarki/deepfake-and-real-images" target="_blank" rel="noopener">Deepfake and Real Images</a>. <span class="rv">Kaggle dataset, 2025.</span></span></li>
+<li id="ref-51"><span class="rn">[51]</span><span>Salah. <a href="https://www.kaggle.com/datasets/mohannadaymansalah/stable-diffusion-dataaaaaaaaa" target="_blank" rel="noopener">Stable Diffusion Face Dataset</a>. <span class="rv">Kaggle dataset, 2025.</span></span></li>
+<li id="ref-52"><span class="rn">[52]</span><span>Xhlulu. <a href="https://www.kaggle.com/datasets/xhlulu/140k-real-and-fake-faces" target="_blank" rel="noopener">140K Real and Fake Faces</a>. <span class="rv">Kaggle dataset, 2025.</span></span></li>
+<li id="ref-53"><span class="rn">[53]</span><span>bwandowando. <a href="https://www.kaggle.com/datasets/bwandowando/faces-dataset-using-stable-diffusion-v14" target="_blank" rel="noopener">Face Dataset Using Stable Diffusion v.1.4</a>. <span class="rv">Kaggle dataset, 2025.</span></span></li>
+</ol>
+    </div>
+  </section>
+  </div></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><h4>SF-GateNet</h4><p>A spatial-frequency fusion network for facial deepfake detection. Poster presented at IndoML; manuscript under peer review.</p></div>
+    <div><h4>Links</h4><ul><li><a href="https://girishgh7.github.io/personal-Website/" target="_blank" rel="noopener">Girish GH — personal website ↗</a></li><li><a href="https://sites.google.com/iisertvm.ac.in/dil-lab/home" target="_blank" rel="noopener">Deep Intelligence Lab ↗</a></li><li><a href="#cite">Cite this work</a></li></ul></div>
+    <div><h4>Contact</h4><ul><li><a href="mailto:girishgh22@iisertvm.ac.in">girishgh22@iisertvm.ac.in</a></li><li>School of Data Science, IISER Thiruvananthapuram, Kerala, India</li></ul></div>
+    <p class="legal">© 2026 Girish GH &amp; Alwin Poulose. Figures and results reproduced from the IndoML poster and accompanying manuscript.</p>
+  </div>
+</footer>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<dialog class="lb" id="lb"><img alt=""></dialog>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)},bar=$('#progress'),top=$('#totop');
+  function onScroll(){var d=document.documentElement,m=d.scrollHeight-innerHeight;bar.style.width=(m>0?scrollY/m*100:0)+'%';top.classList.toggle('show',scrollY>700)}
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+  top.onclick=function(){scrollTo({top:0})};
+  var map={};document.querySelectorAll('.topnav nav a,.toc ol a').forEach(function(a){var k=a.getAttribute('href').slice(1);(map[k]=map[k]||[]).push(a)});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;
+      document.querySelectorAll('.topnav nav a.active,.toc a.active').forEach(function(a){a.classList.remove('active')});
+      (map[e.target.id]||[]).forEach(function(a){a.classList.add('active');if(a.closest('nav'))a.scrollIntoView({block:'nearest',inline:'center'})})})},{rootMargin:'-20% 0px -70% 0px'});
+    document.querySelectorAll('main section[id]').forEach(function(s){io.observe(s)});
+  }
+  var lb=$('#lb'),li=lb.querySelector('img');
+  document.querySelectorAll('figure.fig img').forEach(function(i){i.addEventListener('click',function(){li.src=i.src;li.alt=i.alt;lb.showModal()})});
+  lb.addEventListener('click',function(){lb.close()});
+  $('#theme').onclick=function(){var d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}};
+  var btn=$('#copy-bibtex');
+  if(btn)btn.addEventListener('click',function(){navigator.clipboard.writeText($('#bibtex-block').innerText).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy BibTeX'},1800)})});
+  addEventListener('beforeprint',function(){document.querySelectorAll('details').forEach(function(d){d.open=true})});
+})();
+</script>
+</body>
+</html>
